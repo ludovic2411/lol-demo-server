@@ -185,7 +185,6 @@ class ChampionsControllerKeycloakIntegrationTest implements TestsConstants {
                 .andExpect(status().is(403));
     }
 
-
     private String getTokenFromKeycloak() {
         LOGGER.debug("-------Getting token from Keycloak--------");
         return RestAssured.given()
