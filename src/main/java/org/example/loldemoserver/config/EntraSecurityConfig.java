@@ -61,6 +61,7 @@ public class EntraSecurityConfig {
         roles.setAuthorityPrefix("ROLE_");
         JwtAuthenticationConverter c = new JwtAuthenticationConverter();
         c.setJwtGrantedAuthoritiesConverter(roles);
+        c.setPrincipalClaimName("name");
         return c;
     }
 }
