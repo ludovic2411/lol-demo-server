@@ -3,10 +3,7 @@ package org.example.loldemoserver.champions.out;
 import org.example.loldemoserver.champions.dtos.in.ChampionFetchingService;
 import org.example.loldemoserver.champions.dtos.in.ChampionInResponseDto;
 import org.example.loldemoserver.champions.dtos.in.ChampionSkinInDto;
-import org.example.loldemoserver.champions.dtos.out.ChampionInfoDto;
-import org.example.loldemoserver.champions.dtos.out.ChampionOutResponseDto;
-import org.example.loldemoserver.champions.dtos.out.ChampionStatsDto;
-import org.example.loldemoserver.champions.dtos.out.ChampionsService;
+import org.example.loldemoserver.champions.dtos.out.*;
 import org.example.loldemoserver.champions.entities.ChampionSkinEntity;
 import org.example.loldemoserver.champions.entities.ChampionSkinId;
 import org.example.loldemoserver.champions.repositories.ChampionSkinRepository;
@@ -34,13 +31,14 @@ public class ChampionsServiceTests {
         var tags = Arrays.asList("tag1", "tag2", "tag3");
         var tips = Arrays.asList("tip1", "tip2", "tip3");
         //skins
-        var skinsInDto = Arrays.asList(new ChampionSkinInDto("id0", 0, "Base skin", false)
+
+        var skinsInDto = Arrays.asList(new ChampionSkinInDto("id0", 0, "Default ", false)
                 , new ChampionSkinInDto("id1", 1, "Chromalight Evelynn", true));
         ChampionInResponseDto inResponseDto = new ChampionInResponseDto("1.0.0", "1", "key1", "Evelynn", "Title", "blurb", "lore", infos,
                 stats, skinsInDto, tags, tips, tips, "Mana");
 
         // skin owned
-        var skinId =  ChampionSkinId
+        var skinId = ChampionSkinId
                 .builder()
                 .username("test")
                 .championId("Evelynn")
@@ -52,6 +50,7 @@ public class ChampionsServiceTests {
         Mockito.when(championFetchingService.getChampionByName("Evelynn")).thenReturn(inResponseDto);
         ChampionOutResponseDto outResponseDto = this.championsService.getChampionByName("test", "Evelynn");
         assertEquals(inResponseDto.name(), outResponseDto.getName());
+        assertTrue(outResponseDto.getSkins().size() == 2 && outResponseDto.getSkins().stream().allMatch(ChampionSkinOutDto::isOwned));
         assertEquals("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Evelynn_0.jpg", outResponseDto.getSkins().getFirst().getSkinURI());
 
     }
