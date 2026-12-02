@@ -39,3 +39,5 @@ unset_docker_compose.ps1
 ### Keycloak ###
 /keycloak
 /keycloak-export
+###entra###
+testPassword.txt
