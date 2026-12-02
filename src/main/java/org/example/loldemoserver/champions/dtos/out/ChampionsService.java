@@ -76,7 +76,7 @@ public class ChampionsService {
                     .name(inDto.name())
                     .chromas(inDto.chromas())
                     .skinURI(this.riotApiConfig.getDataSplashBaseUrl() + formattedFileUrl)
-                    .owned(this.championSkinRepository.findById(skinId).isPresent())
+                    .owned(inDto.num() == 0 || this.championSkinRepository.findById(skinId).isPresent())
                     .build();
         }).toList();
     }
