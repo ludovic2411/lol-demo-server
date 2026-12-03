@@ -1,0 +1,12 @@
+target/
+.git/
+.idea/
+*.iml
+.env
+*.env
+postgres_user.txt
+postgres_password.txt
+keycloak/
+db-init/
+compose.yml
+README*.md
