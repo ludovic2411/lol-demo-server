@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -160,12 +159,29 @@ class ChampionsControllerKeycloakIntegrationTest implements TestsConstants {
         headers.add(HttpHeaders.ORIGIN, FRONT_ORIGIN);
         headers.add(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "DELETE");
         headers.add(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization");
-        
+
         mockMvc.perform(options(url).headers(headers))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT_ORIGIN))
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS,
                         containsString("DELETE")));
+    }
+
+    /**
+     * simulate a call from another frontend to check security + cors config
+     * @throws Exception
+     */
+    @Test
+    void preflightDelete_shouldBeAllowed_fromUnauthorizedFrontendOrigin() throws Exception {
+        var url = "/champions/" + WRONG_EVE + "/skins/" + DEFAULT_SKIN_ID + "/ownership";
+        var headers = new HttpHeaders();
+        headers.add(HttpHeaders.AUTHORIZATION, "Bearer " + getTokenFromKeycloak());
+        headers.add(HttpHeaders.ORIGIN, UNAUTHORIZED_FRONT_ORIGIN);
+        headers.add(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "DELETE");
+        headers.add(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization");
+
+        mockMvc.perform(options(url).headers(headers))
+                .andExpect(status().is(403));
     }
 
 
