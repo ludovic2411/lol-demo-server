@@ -1,5 +1,6 @@
 package org.example.loldemoserver.champions.web;
 
+import org.example.loldemoserver.TestContainersPostgresConfiguration;
 import org.example.loldemoserver.champions.dtos.in.ChampionSkinsCommandService;
 import org.example.loldemoserver.champions.dtos.out.ChampionsService;
 import org.example.loldemoserver.common.utils.TestsConstants;
@@ -7,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +24,7 @@ import static org.example.loldemoserver.common.utils.FakeChampionResponseFactory
 import static org.example.loldemoserver.common.utils.FakeChampionResponseFactoryUtil.createFakeChampionListResponseDto;
 import static org.example.loldemoserver.common.utils.FakeChampionSkinFactoryUtil.createFakeChampionSkinId;
 
+@Import(TestContainersPostgresConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
 class ChampionsControllerMockMvcTest implements TestsConstants {
