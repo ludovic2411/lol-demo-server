@@ -59,11 +59,25 @@ WARNING: don't commit or push these files for security matters
 
 Alternatively, you may want to use environment variables instead of secrets files
 
-A solution is to export environment variables and cleaning them up after use using Powershell files.
-However, you may be prevented from running scripts files. You can disable prevents methods with the following command
-in Powershell:
+A solution is to export environment variables and clean them up after use using PowerShell files. You can also use the
+Bash `export.sh` file: add the same environment variables as in the PowerShell file, using Bash `export NAME=value`
+syntax. Then load them into your current shell with:
 
-```shell
+```bash
+source ./export.sh
+```
+
+Verify that a variable is set with the following command, replacing `MY_VARIABLE` with its name:
+
+```bash
+env | grep MY_VARIABLE
+```
+
+Keep `export.sh` local because it may contain secrets; it is ignored by Git.
+
+If PowerShell prevents you from running scripts, you can allow them for the current process with:
+
+```powershell
 Set-ExecutionPolicy RemoteSigned -Scope Process
 ```
 
