@@ -1,0 +1,61 @@
+Spring Boot Project Inspection
+==============================
+
+1. Overall application architecture
+------------------------------------
+The project is a single Spring Boot application exposing a synchronous REST API using Spring MVC. Application-data requests generally flow through controller, service, and repository layers. Champion catalog and detail data are fetched from Riot's Data Dragon service through Spring RestClient.
+
+PostgreSQL stores user skin ownership. Flyway migrations create and seed the ownership table. The compose.yml file provides local PostgreSQL and Keycloak services, along with a database-initialization service.
+
+Authentication is profile-based. The default keycloak profile configures an OAuth2 resource server; a separate jwt profile uses a custom JWT filter and in-memory users. The README describes a future Angular client and broader product goals, but the inspected backend currently implements champion browsing and skin ownership rather than all planned features.
+
+2. Main packages and responsibilities
+--------------------------------------
+- org.example.loldemoserver: application entry point.
+- champions.web: REST controller for champion queries and skin ownership changes.
+- champions.dtos.in: Riot response DTOs and services for fetching Riot data and reading/writing ownership. The package name is somewhat misleading because it also contains application services.
+- champions.dtos.out: API response DTOs and ChampionsService, which converts Riot responses into the application's response shape and adds ownership and image information.
+- champions.entities and champions.repositories: JPA ownership entity, composite key, and Spring Data repository.
+- security, security.in, security.out, security.web.controllers: custom JWT support and profile-specific login/user endpoints. The Keycloak profile instead validates JWTs issued externally.
+- config: CORS, security filter chains, and Riot API settings.
+- common: domain exceptions.
+
+3. Database entities and relationships
+--------------------------------------
+There is one JPA entity: ChampionSkinEntity, with embedded key ChampionSkinId containing username, championId, and skinId. Flyway creates champions_skins with those three columns as a composite primary key and adds an index on champion_id. The seed migration inserts three sample ownership rows.
+
+Conceptually, a user can own multiple skins and a champion can have multiple skins; ownership is represented by rows keyed by user, champion, and skin. There are no mapped JPA relationships, foreign keys, or separate user/champion entities. Champion data is obtained from Riot rather than stored locally.
+
+4. REST API endpoints
+---------------------
+The main controller is rooted at /champions. Under the default keycloak profile, /champions/** requires authentication.
+
+- GET /champions: returns the Riot champion list (200 when available).
+- GET /champions/{name}: returns a champion enriched with per-user skin ownership (200), or 404 when not found.
+- PUT /champions/{name}/skins/{skin}/ownership: adds ownership (201), returns 204 if already owned, or 404 if the champion lookup fails.
+- DELETE /champions/{name}/skins/{skin}/ownership: removes ownership; returns 204 even if it was absent, by design.
+
+Additional profile-specific endpoints:
+- POST /api/auth/login (jwt profile): authenticates the request body and issues a JWT.
+- GET /api/auth/me (keycloak profile): returns the authenticated preferred_username.
+- GET /api/auth/public/dashboard (keycloak profile): a user-role example endpoint.
+
+5. Existing testing strategy
+----------------------------
+- JUnit 5 and Mockito unit tests exercise controller response handling, service mapping, and ownership command behavior.
+- @SpringBootTest with MockMvc tests HTTP routing, JSON response shape, and authenticated champion/ownership requests using mock services.
+- @DataJpaTest tests repository behavior against a PostgreSQL Testcontainer, including Flyway-seeded data and insert/delete operations.
+- A Keycloak Testcontainer integration test obtains real tokens and exercises protected endpoints and CORS behavior; it also imports a realm fixture from test resources.
+- ChampionFetchingServiceTest makes calls to the live Riot API, so those checks depend on external network/service availability and current upstream data.
+
+Tests were inspected but not run as part of this read-only analysis.
+
+6. Potential architectural or code quality improvements
+-------------------------------------------------------
+1. Clarify application boundaries. Separate external Riot DTOs/adapters, use-case services, and API DTOs more explicitly; current dtos.in/dtos.out packages mix DTOs with services.
+2. Reduce database round trips. ChampionsService checks ownership with a repository lookup for each skin in a champion response. A bulk ownership query per user/champion would avoid the per-skin query pattern; consider caching catalog data from Riot as well.
+3. Strengthen external-call behavior. Add explicit client timeouts and consistent error mapping for Riot failures; isolate upstream-dependent tests behind a stub/mock or a separately designated external integration suite.
+4. Standardize API errors and types. Replace null service results and broad ResponseEntity<?> responses with a consistent typed result/error model and centralized exception handling. Validate path/request inputs consistently.
+5. Review security configuration. The jwt profile uses hardcoded in-memory demo users, while the default profile uses Keycloak; clarify whether both are intended to remain. KeycloakAuthController uses @PreAuthorize, but no @EnableMethodSecurity was found, so verify that the role check is actually enforced. Also make realm-role claim conversion resilient to missing claims.
+6. Make persistence and builds more explicit. Consider explicit table mapping and add relevant foreign keys if/when user or champion data is modeled locally. Pin Testcontainers/Keycloak image versions for reproducible tests; the tests currently use latest. Review Maven dependencies for overlapping web starters.
+7. Expand profile/security coverage. Add tests for the custom JWT profile and explicit authorization/role-denial cases, alongside the existing Keycloak-focused integration tests.
